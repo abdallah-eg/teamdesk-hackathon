@@ -1,6 +1,14 @@
 # The three-minute demo
 
-For the judging session. Everything below runs on the live link, no setup.
+For the judging session. Everything below runs on the live link, or on his own machine with no server at all:
+
+```bash
+npm install     # once
+npm run demo    # fresh demo data, production build, http://localhost:3000
+```
+
+`npm run demo` reseeds the demo board on every run, so every take starts from the same board. The reset
+panel on the board page does the same thing mid-recording.
 
 **0:00 — the problem.** During a contest a team of three is tracking ten problems at once: who is on what,
 what has been tried, which solution is waiting to be checked, and how long a problem has been burning.
