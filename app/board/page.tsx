@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { requireCtx } from '@/lib/auth';
 import { db, type ProblemRow } from '@/lib/db';
-import { assignAction, createProblemAction, setStateAction, startTimerAction, stopTimerAction } from '@/app/actions/board';
+import { assignAction, advanceStateAction, createProblemAction, setStateAction, startTimerAction, stopTimerAction } from '@/app/actions/board';
+import ImportForm from '@/components/ImportForm';
 import { STATES, STATE_LABELS } from '@/lib/validation';
 import TimerBadge from '@/components/TimerBadge';
 import TopBar from '@/components/TopBar';
@@ -51,6 +52,17 @@ export default async function BoardPage() {
           </form>
         </div>
 
+        <details className="panel" style={{ marginTop: 14 }}>
+          <summary className="small" style={{ cursor: 'pointer' }}>
+            Import a contest problem list
+          </summary>
+          <p className="muted small" style={{ marginBottom: 8 }}>
+            One problem per line: <code>A</code>, <code>A Two Sum</code> or <code>A: Two Sum</code>. Problems already on
+            the board are skipped.
+          </p>
+          <ImportForm />
+        </details>
+
         <div className="board">
           {STATES.map((state) => {
             const items = problems.filter((p) => p.state === state);
@@ -84,6 +96,12 @@ export default async function BoardPage() {
                       <Link className="small" href={`/board/${p.id}`}>
                         Notes {p.note_count ? `(${p.note_count})` : ''}
                       </Link>
+                      <form action={advanceStateAction} className="inline-form">
+                        <input type="hidden" name="problemId" value={p.id} />
+                        <button className="btn btn-small" type="submit">
+                          {p.state === 'todo' ? 'Pick up' : p.state === 'review' ? 'Mark solved' : 'Next'}
+                        </button>
+                      </form>
                     </div>
 
                     <form action={assignAction} className="row">

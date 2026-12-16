@@ -5,6 +5,7 @@ import { requireCtx } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { newId } from '@/lib/ids';
 import {
+  NEXT_STATE,
   STATE_LABELS,
   assignSchema,
   createProblemSchema,
@@ -112,6 +113,26 @@ export async function assignAction(formData: FormData): Promise<void> {
     .prepare('UPDATE problems SET assignee_id = ?, updated_at = ? WHERE id = ? AND team_id = ?')
     .run(assigneeId, Date.now(), problem.id, ctx.session.teamId);
   logEvent(ctx, problem.id, 'problem.assign', `${problem.label} assigned to ${assigneeName}`);
+  refresh(problem.id);
+}
+
+export async function advanceStateAction(formData: FormData): Promise<void> {
+  const ctx = await requireCtx();
+  const parsed = timerSchema.safeParse({ problemId: formData.get('problemId') });
+  if (!parsed.success) return;
+  const problem = ownProblem(ctx, parsed.data.problemId);
+  if (!problem) return;
+  const next = NEXT_STATE[problem.state as keyof typeof NEXT_STATE];
+  if (!next || next === problem.state) return;
+  db()
+    .prepare('UPDATE problems SET state = ?, updated_at = ? WHERE id = ? AND team_id = ?')
+    .run(next, Date.now(), problem.id, ctx.session.teamId);
+  logEvent(
+    ctx,
+    problem.id,
+    'problem.state',
+    `${problem.label}: ${STATE_LABELS[problem.state as keyof typeof STATE_LABELS]} to ${STATE_LABELS[next]}`,
+  );
   refresh(problem.id);
 }
 

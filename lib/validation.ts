@@ -49,3 +49,16 @@ export const noteSchema = z.object({
   problemId,
   body: z.string().trim().min(1, 'write the note first').max(2000),
 });
+
+export const importListSchema = z.object({
+  list: z.string().trim().min(1, 'paste the problem list first').max(4000),
+});
+
+/** One click on the board: the step a team usually takes next. */
+export const NEXT_STATE: Record<State, State> = {
+  todo: 'working',
+  working: 'review',
+  review: 'solved',
+  solved: 'todo',
+  stuck: 'working',
+};
