@@ -2,8 +2,11 @@ import Link from 'next/link';
 import { requireCtx } from '@/lib/auth';
 import { db, type ProblemRow } from '@/lib/db';
 import { assignAction, advanceStateAction, createProblemAction, setStateAction, startTimerAction, stopTimerAction } from '@/app/actions/board';
-import ImportForm from '@/components/ImportForm';
 import { STATES, STATE_LABELS } from '@/lib/validation';
+import { copy } from '@/lib/copy';
+import AutoRefresh from '@/components/AutoRefresh';
+import ImportForm from '@/components/ImportForm';
+import ResetForm from '@/components/ResetForm';
 import TimerBadge from '@/components/TimerBadge';
 import TopBar from '@/components/TopBar';
 
@@ -37,30 +40,30 @@ export default async function BoardPage() {
     <>
       <TopBar ctx={ctx} />
       <div className="shell">
+        <AutoRefresh seconds={5} />
         <div style={{ display: 'flex', gap: 16, alignItems: 'flex-end', flexWrap: 'wrap' }}>
           <div>
-            <h1>Contest board</h1>
-            <p className="muted small" style={{ margin: 0 }}>
-              {problems.length} problems · {solved} solved · {running} timer{running === 1 ? '' : 's'} running
-            </p>
+            <h1>{copy.board.title}</h1>
+            <p className="muted small" style={{ margin: 0 }}>{copy.board.summary(problems.length, solved, running)}</p>
           </div>
           <span style={{ flex: 1 }} />
           <form action={createProblemAction} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-            <input name="label" placeholder="F" maxLength={4} required style={{ width: 70 }} aria-label="Problem label" />
-            <input name="title" placeholder="Problem name (optional)" maxLength={120} style={{ width: 230 }} aria-label="Problem title" />
-            <button className="btn" type="submit">Add problem</button>
+            <input name="label" placeholder="F" maxLength={4} required style={{ width: 70 }} aria-label={copy.board.addLabel} />
+            <input name="title" placeholder={copy.board.addTitle} maxLength={120} style={{ width: 230 }} aria-label={copy.board.addTitle} />
+            <button className="btn" type="submit">{copy.board.add}</button>
           </form>
         </div>
 
         <details className="panel" style={{ marginTop: 14 }}>
-          <summary className="small" style={{ cursor: 'pointer' }}>
-            Import a contest problem list
-          </summary>
-          <p className="muted small" style={{ marginBottom: 8 }}>
-            One problem per line: <code>A</code>, <code>A Two Sum</code> or <code>A: Two Sum</code>. Problems already on
-            the board are skipped.
-          </p>
+          <summary className="small" style={{ cursor: 'pointer' }}>{copy.board.importSummary}</summary>
+          <p className="muted small" style={{ marginBottom: 8 }}>{copy.board.importHint}</p>
           <ImportForm />
+        </details>
+
+        <details className="panel" style={{ marginTop: 10 }}>
+          <summary className="small" style={{ cursor: 'pointer' }}>{copy.board.resetSummary}</summary>
+          <p className="muted small" style={{ marginBottom: 8 }}>{copy.board.resetHint}</p>
+          <ResetForm />
         </details>
 
         <div className="board">
@@ -72,57 +75,57 @@ export default async function BoardPage() {
                   <span>{STATE_LABELS[state]}</span>
                   <span className="count">{items.length}</span>
                 </h2>
-                {items.length === 0 ? <p className="muted small">Empty</p> : null}
+                {items.length === 0 ? <p className="muted small">{copy.board.empty}</p> : null}
                 {items.map((p) => (
                   <article className={`card s-${p.state}`} key={p.id}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
                       <span className="label">{p.label}</span>
                       <TimerBadge startedAt={p.timer_started_at} elapsedMs={p.elapsed_ms} />
                     </div>
-                    <div className="title">{p.title || 'untitled'}</div>
+                    <div className="title">{p.title || copy.board.untitled}</div>
 
                     <div className="row">
                       {p.timer_started_at ? (
                         <form action={stopTimerAction} className="inline-form">
                           <input type="hidden" name="problemId" value={p.id} />
-                          <button className="btn btn-small" type="submit">Pause</button>
+                          <button className="btn btn-small" type="submit">{copy.board.pause}</button>
                         </form>
                       ) : (
                         <form action={startTimerAction} className="inline-form">
                           <input type="hidden" name="problemId" value={p.id} />
-                          <button className="btn btn-small" type="submit">Start</button>
+                          <button className="btn btn-small" type="submit">{copy.board.start}</button>
                         </form>
                       )}
                       <Link className="small" href={`/board/${p.id}`}>
-                        Notes {p.note_count ? `(${p.note_count})` : ''}
+                        {copy.board.notes} {p.note_count ? `(${p.note_count})` : ''}
                       </Link>
                       <form action={advanceStateAction} className="inline-form">
                         <input type="hidden" name="problemId" value={p.id} />
                         <button className="btn btn-small" type="submit">
-                          {p.state === 'todo' ? 'Pick up' : p.state === 'review' ? 'Mark solved' : 'Next'}
+                          {p.state === 'todo' ? copy.board.pickUp : p.state === 'review' ? copy.board.markSolved : copy.board.next}
                         </button>
                       </form>
                     </div>
 
                     <form action={assignAction} className="row">
                       <input type="hidden" name="problemId" value={p.id} />
-                      <select name="assigneeId" defaultValue={p.assignee_id ?? ''} aria-label={`Who is on ${p.label}`}>
-                        <option value="">nobody</option>
+                      <select name="assigneeId" defaultValue={p.assignee_id ?? ''} aria-label={`${copy.board.assign} ${p.label}`}>
+                        <option value="">{copy.board.nobody}</option>
                         {members.map((m) => (
                           <option key={m.id} value={m.id}>{m.name}</option>
                         ))}
                       </select>
-                      <button className="btn btn-small" type="submit">Assign</button>
+                      <button className="btn btn-small" type="submit">{copy.board.assign}</button>
                     </form>
 
                     <form action={setStateAction} className="row">
                       <input type="hidden" name="problemId" value={p.id} />
-                      <select name="state" defaultValue={p.state} aria-label={`State of ${p.label}`}>
+                      <select name="state" defaultValue={p.state} aria-label={`${copy.board.move} ${p.label}`}>
                         {STATES.map((s) => (
                           <option key={s} value={s}>{STATE_LABELS[s]}</option>
                         ))}
                       </select>
-                      <button className="btn btn-small" type="submit">Move</button>
+                      <button className="btn btn-small" type="submit">{copy.board.move}</button>
                     </form>
                   </article>
                 ))}

@@ -2,28 +2,21 @@
 
 import { useActionState } from 'react';
 import { importProblemsAction, type ImportState } from '@/app/actions/import';
+import { copy } from '@/lib/copy';
 
 export default function ImportForm() {
   const [state, action, pending] = useActionState<ImportState | null, FormData>(importProblemsAction, null);
   return (
     <form action={action} className="stack">
-      <textarea
-        name="list"
-        rows={5}
-        placeholder={'A Two Sum\nB Grid paths\nC Segment tree'}
-        required
-      />
+      <textarea name="list" rows={5} placeholder={copy.board.importPlaceholder} required />
       <div>
         <button className="btn btn-primary" type="submit" disabled={pending}>
-          {pending ? 'Importing...' : 'Import problems'}
+          {pending ? copy.board.importPending : copy.board.importSubmit}
         </button>
       </div>
       {state?.error ? <p className="error">{state.error}</p> : null}
       {typeof state?.added === 'number' ? (
-        <p className="muted small">
-          Added {state.added} problem{state.added === 1 ? '' : 's'}
-          {state.skipped ? `, skipped ${state.skipped} already on the board` : ''}.
-        </p>
+        <p className="muted small">{copy.board.importAdded(state.added, state.skipped ?? 0)}</p>
       ) : null}
     </form>
   );

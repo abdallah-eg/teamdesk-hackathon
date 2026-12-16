@@ -1,5 +1,6 @@
 import { requireCtx } from '@/lib/auth';
 import { db, type EventRow } from '@/lib/db';
+import { copy } from '@/lib/copy';
 import TopBar from '@/components/TopBar';
 
 export const dynamic = 'force-dynamic';
@@ -22,30 +23,30 @@ export default async function LogPage() {
     <>
       <TopBar ctx={ctx} />
       <div className="shell">
-        <h1>Change log</h1>
-        <p className="muted small">Every change on this team&apos;s board, newest first. Last 100 entries.</p>
+        <h1>{copy.log.title}</h1>
+        <p className="muted small">{copy.log.subtitle}</p>
         <div className="panel">
           <table>
             <thead>
               <tr>
-                <th>When</th>
-                <th>Who</th>
-                <th>Problem</th>
-                <th>Change</th>
+                <th>{copy.log.when}</th>
+                <th>{copy.log.who}</th>
+                <th>{copy.log.problem}</th>
+                <th>{copy.log.change}</th>
               </tr>
             </thead>
             <tbody>
               {events.map((e) => (
                 <tr key={e.id}>
                   <td className="muted small">{new Date(e.created_at).toLocaleString('en-GB')}</td>
-                  <td>{e.actor_name ?? 'system'}</td>
+                  <td>{e.actor_name ?? copy.log.system}</td>
                   <td>{e.problem_label ?? '—'}</td>
                   <td>{e.detail}</td>
                 </tr>
               ))}
               {events.length === 0 ? (
                 <tr>
-                  <td colSpan={4} className="muted">No changes yet.</td>
+                  <td colSpan={4} className="muted">{copy.log.empty}</td>
                 </tr>
               ) : null}
             </tbody>
