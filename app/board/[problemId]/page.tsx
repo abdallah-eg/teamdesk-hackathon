@@ -1,0 +1,134 @@
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { requireCtx } from '@/lib/auth';
+import { db, type EventRow, type NoteRow, type ProblemRow } from '@/lib/db';
+import { addNoteAction, assignAction, setStateAction, startTimerAction, stopTimerAction } from '@/app/actions/board';
+import { STATES, STATE_LABELS } from '@/lib/validation';
+import NoteForm from '@/components/NoteForm';
+import TimerBadge from '@/components/TimerBadge';
+import TopBar from '@/components/TopBar';
+
+export const dynamic = 'force-dynamic';
+
+export default async function ProblemPage({ params }: { params: Promise<{ problemId: string }> }) {
+  const { problemId } = await params;
+  const ctx = await requireCtx();
+  const d = db();
+  const teamId = ctx.session.teamId;
+
+  const problem = d
+    .prepare(
+      `SELECT p.*, u.name AS assignee_name
+         FROM problems p LEFT JOIN users u ON u.id = p.assignee_id AND u.team_id = p.team_id
+        WHERE p.id = ? AND p.team_id = ?`,
+    )
+    .get(problemId, teamId) as ProblemRow | undefined;
+  if (!problem) notFound();
+
+  const members = d
+    .prepare('SELECT id, name, role FROM users WHERE team_id = ? ORDER BY role ASC, name ASC')
+    .all(teamId) as { id: string; name: string; role: string }[];
+
+  const notes = d
+    .prepare(
+      `SELECT n.*, u.name AS author_name FROM notes n JOIN users u ON u.id = n.author_id
+        WHERE n.problem_id = ? AND n.team_id = ? ORDER BY n.created_at DESC`,
+    )
+    .all(problem.id, teamId) as NoteRow[];
+
+  const events = d
+    .prepare(
+      `SELECT e.*, u.name AS actor_name FROM events e LEFT JOIN users u ON u.id = e.actor_id
+        WHERE e.problem_id = ? AND e.team_id = ? ORDER BY e.created_at DESC LIMIT 40`,
+    )
+    .all(problem.id, teamId) as EventRow[];
+
+  return (
+    <>
+      <TopBar ctx={ctx} />
+      <div className="shell">
+        <p className="small"><Link href="/board">Back to the board</Link></p>
+        <div style={{ display: 'flex', gap: 14, alignItems: 'baseline', flexWrap: 'wrap' }}>
+          <h1>
+            {problem.label} · {problem.title || 'untitled'}
+          </h1>
+          <span className="pill">{STATE_LABELS[problem.state]}</span>
+          <TimerBadge startedAt={problem.timer_started_at} elapsedMs={problem.elapsed_ms} />
+        </div>
+        <p className="muted small">
+          On it: {problem.assignee_name ?? 'nobody'} · created {new Date(problem.created_at).toLocaleString('en-GB')}
+        </p>
+
+        <div className="grid-2">
+          <div>
+            <div className="panel">
+              <h3>Notes</h3>
+              <NoteForm problemId={problem.id} />
+              <div style={{ marginTop: 12 }}>
+                {notes.length === 0 ? <p className="muted small">No notes yet.</p> : null}
+                {notes.map((n) => (
+                  <div className="note" key={n.id}>
+                    <div className="meta">
+                      {n.author_name} · {new Date(n.created_at).toLocaleString('en-GB')}
+                    </div>
+                    <p>{n.body}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div className="panel">
+              <h3>Controls</h3>
+              <form action={problem.timer_started_at ? stopTimerAction : startTimerAction} className="row">
+                <input type="hidden" name="problemId" value={problem.id} />
+                <button className="btn" type="submit">{problem.timer_started_at ? 'Pause timer' : 'Start timer'}</button>
+              </form>
+
+              <form action={setStateAction} className="stack" style={{ marginTop: 12 }}>
+                <input type="hidden" name="problemId" value={problem.id} />
+                <label className="stack small" style={{ gap: 4 }}>
+                  <span className="muted">State</span>
+                  <select name="state" defaultValue={problem.state}>
+                    {STATES.map((s) => (
+                      <option key={s} value={s}>{STATE_LABELS[s]}</option>
+                    ))}
+                  </select>
+                </label>
+                <button className="btn btn-small" type="submit">Save state</button>
+              </form>
+
+              <form action={assignAction} className="stack" style={{ marginTop: 12 }}>
+                <input type="hidden" name="problemId" value={problem.id} />
+                <label className="stack small" style={{ gap: 4 }}>
+                  <span className="muted">Assigned to</span>
+                  <select name="assigneeId" defaultValue={problem.assignee_id ?? ''}>
+                    <option value="">nobody</option>
+                    {members.map((m) => (
+                      <option key={m.id} value={m.id}>{m.name}</option>
+                    ))}
+                  </select>
+                </label>
+                <button className="btn btn-small" type="submit">Save assignee</button>
+              </form>
+            </div>
+
+            <div className="panel">
+              <h3>Change log</h3>
+              {events.length === 0 ? <p className="muted small">Nothing yet.</p> : null}
+              {events.map((e) => (
+                <div className="note" key={e.id}>
+                  <div className="meta">
+                    {new Date(e.created_at).toLocaleString('en-GB')} · {e.actor_name ?? 'system'}
+                  </div>
+                  <p>{e.detail}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
