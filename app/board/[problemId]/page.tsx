@@ -4,6 +4,7 @@ import { requireCtx } from '@/lib/auth';
 import { db, type EventRow, type NoteRow, type ProblemRow } from '@/lib/db';
 import { addNoteAction, assignAction, setStateAction, startTimerAction, stopTimerAction } from '@/app/actions/board';
 import { STATES, STATE_LABELS } from '@/lib/validation';
+import { copy } from '@/lib/copy';
 import NoteForm from '@/components/NoteForm';
 import TimerBadge from '@/components/TimerBadge';
 import TopBar from '@/components/TopBar';
@@ -47,25 +48,26 @@ export default async function ProblemPage({ params }: { params: Promise<{ proble
     <>
       <TopBar ctx={ctx} />
       <div className="shell">
-        <p className="small"><Link href="/board">Back to the board</Link></p>
+        <p className="small"><Link href="/board">{copy.problem.back}</Link></p>
         <div style={{ display: 'flex', gap: 14, alignItems: 'baseline', flexWrap: 'wrap' }}>
           <h1>
-            {problem.label} · {problem.title || 'untitled'}
+            {problem.label} · {problem.title || copy.board.untitled}
           </h1>
           <span className="pill">{STATE_LABELS[problem.state]}</span>
           <TimerBadge startedAt={problem.timer_started_at} elapsedMs={problem.elapsed_ms} />
         </div>
         <p className="muted small">
-          On it: {problem.assignee_name ?? 'nobody'} · created {new Date(problem.created_at).toLocaleString('en-GB')}
+          {copy.problem.onIt(problem.assignee_name ?? copy.board.nobody)} ·{' '}
+          {copy.problem.created(new Date(problem.created_at).toLocaleString('en-GB'))}
         </p>
 
         <div className="grid-2">
           <div>
             <div className="panel">
-              <h3>Notes</h3>
+              <h3>{copy.problem.notes}</h3>
               <NoteForm problemId={problem.id} />
               <div style={{ marginTop: 12 }}>
-                {notes.length === 0 ? <p className="muted small">No notes yet.</p> : null}
+                {notes.length === 0 ? <p className="muted small">{copy.problem.emptyNotes}</p> : null}
                 {notes.map((n) => (
                   <div className="note" key={n.id}>
                     <div className="meta">
@@ -80,47 +82,49 @@ export default async function ProblemPage({ params }: { params: Promise<{ proble
 
           <div>
             <div className="panel">
-              <h3>Controls</h3>
+              <h3>{copy.problem.controls}</h3>
               <form action={problem.timer_started_at ? stopTimerAction : startTimerAction} className="row">
                 <input type="hidden" name="problemId" value={problem.id} />
-                <button className="btn" type="submit">{problem.timer_started_at ? 'Pause timer' : 'Start timer'}</button>
+                <button className="btn" type="submit">
+                  {problem.timer_started_at ? copy.problem.pauseTimer : copy.problem.startTimer}
+                </button>
               </form>
 
               <form action={setStateAction} className="stack" style={{ marginTop: 12 }}>
                 <input type="hidden" name="problemId" value={problem.id} />
                 <label className="stack small" style={{ gap: 4 }}>
-                  <span className="muted">State</span>
+                  <span className="muted">{copy.problem.state}</span>
                   <select name="state" defaultValue={problem.state}>
                     {STATES.map((s) => (
                       <option key={s} value={s}>{STATE_LABELS[s]}</option>
                     ))}
                   </select>
                 </label>
-                <button className="btn btn-small" type="submit">Save state</button>
+                <button className="btn btn-small" type="submit">{copy.problem.saveState}</button>
               </form>
 
               <form action={assignAction} className="stack" style={{ marginTop: 12 }}>
                 <input type="hidden" name="problemId" value={problem.id} />
                 <label className="stack small" style={{ gap: 4 }}>
-                  <span className="muted">Assigned to</span>
+                  <span className="muted">{copy.problem.assignee}</span>
                   <select name="assigneeId" defaultValue={problem.assignee_id ?? ''}>
-                    <option value="">nobody</option>
+                    <option value="">{copy.board.nobody}</option>
                     {members.map((m) => (
                       <option key={m.id} value={m.id}>{m.name}</option>
                     ))}
                   </select>
                 </label>
-                <button className="btn btn-small" type="submit">Save assignee</button>
+                <button className="btn btn-small" type="submit">{copy.problem.saveAssignee}</button>
               </form>
             </div>
 
             <div className="panel">
-              <h3>Change log</h3>
-              {events.length === 0 ? <p className="muted small">Nothing yet.</p> : null}
+              <h3>{copy.problem.changeLog}</h3>
+              {events.length === 0 ? <p className="muted small">{copy.problem.emptyLog}</p> : null}
               {events.map((e) => (
                 <div className="note" key={e.id}>
                   <div className="meta">
-                    {new Date(e.created_at).toLocaleString('en-GB')} · {e.actor_name ?? 'system'}
+                    {new Date(e.created_at).toLocaleString('en-GB')} · {e.actor_name ?? copy.log.system}
                   </div>
                   <p>{e.detail}</p>
                 </div>

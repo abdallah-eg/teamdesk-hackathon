@@ -6,6 +6,8 @@ During a 5-hour contest a team juggles ten problems at once: who is on what, wha
 solution is waiting to be checked, and how long a problem has been burning. Chat scrolls away. TeamDesk keeps
 that state in one place, and every change is written down.
 
+![The board](docs/board.png)
+
 ## What it does
 
 - **Five problem states** — `To do`, `Working`, `Stuck`, `Review`, `Solved`, one column each.
@@ -15,6 +17,7 @@ that state in one place, and every change is written down.
   (`timer_started_at` + accumulated `elapsed_ms`), so closing the tab or reloading never loses or inflates it.
 - **Change log** — every create, state change, assignment, timer start/pause and note is recorded with actor,
   problem and timestamp.
+- **Live board** — the page re-renders itself every few seconds, so a teammate's change shows up without a reload.
 - **Team isolation** — every row carries `team_id`, and every query filters on the team held in the session, so
   one team can never read or write another team's board.
 
@@ -22,6 +25,10 @@ that state in one place, and every change is written down.
 
 Next.js 15 (App Router, Server Actions), SQLite through `better-sqlite3` on Node 22, `zod` on every action input,
 a signed HttpOnly cookie session (HMAC-SHA256, 12 hours).
+
+A single problem, with its notes, controls and change log:
+
+![One problem](docs/problem-detail.png)
 
 ## Run it
 
@@ -61,4 +68,6 @@ lib/
   session.ts              signed HttpOnly cookie
   validation.ts           zod schemas for every input
 scripts/seed.mjs          demo data
+deploy/                   deploy script and systemd unit for the team VPS
+DEMO.md                   the three-minute walkthrough for the judges
 ```
