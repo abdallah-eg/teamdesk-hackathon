@@ -1,0 +1,15 @@
+[Unit]
+Description=TeamDesk — contest board
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/teamdesk
+EnvironmentFile=/opt/teamdesk/.env
+ExecStart=/usr/bin/npm run start -- -p 80
+Restart=always
+RestartSec=3
+User=root
+
+[Install]
+WantedBy=multi-user.target
