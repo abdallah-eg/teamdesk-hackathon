@@ -34,6 +34,13 @@ A single problem, with its notes, controls and change log:
 
 ```bash
 npm install
+npm run demo              # demo data + production build + http://localhost:3000
+```
+
+Or step by step:
+
+```bash
+npm install
 cp .env.example .env      # set SESSION_SECRET
 npm run seed              # demo team + a second team
 npm run build && npm start
