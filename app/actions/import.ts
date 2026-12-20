@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { requireCtx } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { newId } from '@/lib/ids';
+import { guardMutation, secondsUntil } from '@/lib/ratelimit';
 import { importListSchema } from '@/lib/validation';
 
 export type ImportState = { error?: string; added?: number; skipped?: number };
@@ -17,6 +18,10 @@ export async function importProblemsAction(
   formData: FormData,
 ): Promise<ImportState> {
   const ctx = await requireCtx();
+  const budget = guardMutation(ctx.user.id);
+  if (!budget.allowed) {
+    return { error: `Too many changes at once. Try again in ${secondsUntil(budget.retryAfterMs)}s.` };
+  }
   const parsed = importListSchema.safeParse({ list: formData.get('list') ?? '' });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'check the list' };
 
