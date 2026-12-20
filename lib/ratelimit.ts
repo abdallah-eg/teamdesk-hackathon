@@ -19,7 +19,7 @@ export function rateLimit(key: string, limit: number, windowMs: number): LimitRe
   const bucket = buckets.get(key);
 
   if (!bucket || bucket.resetAt <= now) {
-    if (buckets.size >= MAX_KEYS) buckets.clear();
+    if (buckets.size >= MAX_KEYS) prune(now);
     buckets.set(key, { count: 1, resetAt: now + windowMs });
     return { allowed: true, remaining: limit - 1, retryAfterMs: 0 };
   }
@@ -29,6 +29,22 @@ export function rateLimit(key: string, limit: number, windowMs: number): LimitRe
     return { allowed: false, remaining: 0, retryAfterMs: bucket.resetAt - now };
   }
   return { allowed: true, remaining: limit - bucket.count, retryAfterMs: 0 };
+}
+
+/**
+ * Make room for a new key. Expired buckets go first; if a flood of live keys
+ * still fills the map, the half closest to expiry goes. Clearing the whole map
+ * would hand an attacker a reset button for everyone's budget.
+ */
+function prune(now: number): void {
+  for (const [key, bucket] of buckets) {
+    if (bucket.resetAt <= now) buckets.delete(key);
+  }
+  if (buckets.size < MAX_KEYS) return;
+  const byExpiry = [...buckets.entries()].sort((a, b) => a[1].resetAt - b[1].resetAt);
+  for (let i = 0; i < Math.ceil(byExpiry.length / 2); i += 1) {
+    buckets.delete(byExpiry[i]![0]);
+  }
 }
 
 /** Clear a bucket, e.g. after a successful sign-in. */
