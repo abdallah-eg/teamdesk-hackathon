@@ -6,7 +6,9 @@ After=network.target
 Type=simple
 WorkingDirectory=/opt/teamdesk
 EnvironmentFile=/opt/teamdesk/.env
-ExecStart=/usr/bin/npm run start -- -p 80
+# server.mjs is the entry point that fixes the client address for the rate limiter.
+Environment=PORT=80
+ExecStart=/usr/bin/node server.mjs
 Restart=always
 RestartSec=3
 User=root
