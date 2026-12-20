@@ -41,9 +41,11 @@ console.log('   Second team, to show isolation: sara / 1111');
 console.log('   Reset the board from the panel on the board page. Ctrl+C to stop.');
 console.log('');
 
-const server = spawn(isWindows ? 'npx.cmd' : 'npx', ['next', 'start', '-p', port], {
+// Same entry point as production: server.mjs is the only place that knows the
+// real TCP address, so the demo runs behind the same rate limiter.
+const server = spawn(process.execPath, [path.join(root, 'server.mjs')], {
   stdio: 'inherit',
-  env: process.env,
-  shell: isWindows,
+  env: { ...process.env, PORT: port },
+  shell: false,
 });
 server.on('exit', (code) => process.exit(code ?? 0));
