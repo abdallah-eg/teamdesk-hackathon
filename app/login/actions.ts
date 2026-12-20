@@ -2,7 +2,7 @@
 
 import { redirect } from 'next/navigation';
 import { db, type UserRow } from '@/lib/db';
-import { verifyPin } from '@/lib/pin';
+import { hashPin, verifyPin } from '@/lib/pin';
 import { setSessionCookie, clearSessionCookie } from '@/lib/session';
 import { loginSchema } from '@/lib/validation';
 import { rateLimit, resetLimit, secondsUntil, windowMs } from '@/lib/ratelimit';
@@ -11,6 +11,13 @@ import { rateLimit, resetLimit, secondsUntil, windowMs } from '@/lib/ratelimit';
 const LOGIN_PER_ACCOUNT = Number(process.env.RATE_LIMIT_LOGIN_PER_ACCOUNT ?? 5);
 
 export type LoginState = { error?: string };
+
+/**
+ * A throwaway hash, so a sign-in for a handle that does not exist costs the
+ * same scrypt work as one that does. Without it the response time answers
+ * "does this handle exist?" before the PIN is even considered.
+ */
+const NO_SUCH_USER_HASH = hashPin('no-such-user-placeholder');
 
 export async function loginAction(_prev: LoginState | null, formData: FormData): Promise<LoginState> {
   const parsed = loginSchema.safeParse({
@@ -32,8 +39,10 @@ export async function loginAction(_prev: LoginState | null, formData: FormData):
     .prepare('SELECT * FROM users WHERE handle = ?')
     .get(parsed.data.handle.toLowerCase()) as UserRow | undefined;
 
-  // Same message either way: the form does not reveal which handles exist.
-  if (!user || !verifyPin(parsed.data.pin, user.pin_hash)) {
+  // Same work and same message either way: neither the words nor the timing of
+  // the reply say which handles exist.
+  const pinMatches = verifyPin(parsed.data.pin, user?.pin_hash ?? NO_SUCH_USER_HASH);
+  if (!user || !pinMatches) {
     return { error: 'That handle and PIN do not match.' };
   }
 
