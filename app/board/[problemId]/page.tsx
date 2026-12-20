@@ -3,8 +3,11 @@ import { notFound } from 'next/navigation';
 import { requireCtx } from '@/lib/auth';
 import { db, type EventRow, type NoteRow, type ProblemRow } from '@/lib/db';
 import { addNoteAction, assignAction, setStateAction, startTimerAction, stopTimerAction } from '@/app/actions/board';
-import { STATES, STATE_LABELS } from '@/lib/validation';
-import { copy } from '@/lib/copy';
+import { STATES } from '@/lib/validation';
+import { copyFor } from '@/lib/copy';
+import { renderEventDetail } from '@/lib/eventtext';
+import { formatDateTime } from '@/lib/format';
+import { readLocale } from '@/lib/locale';
 import NoteForm from '@/components/NoteForm';
 import TimerBadge from '@/components/TimerBadge';
 import TopBar from '@/components/TopBar';
@@ -14,6 +17,8 @@ export const dynamic = 'force-dynamic';
 export default async function ProblemPage({ params }: { params: Promise<{ problemId: string }> }) {
   const { problemId } = await params;
   const ctx = await requireCtx();
+  const locale = await readLocale();
+  const copy = copyFor(locale);
   const d = db();
   const teamId = ctx.session.teamId;
 
@@ -46,32 +51,32 @@ export default async function ProblemPage({ params }: { params: Promise<{ proble
 
   return (
     <>
-      <TopBar ctx={ctx} />
+      <TopBar ctx={ctx} locale={locale} path={`/board/${problem.id}`} />
       <div className="shell">
         <p className="small"><Link href="/board">{copy.problem.back}</Link></p>
         <div style={{ display: 'flex', gap: 14, alignItems: 'baseline', flexWrap: 'wrap' }}>
           <h1>
             {problem.label} · {problem.title || copy.board.untitled}
           </h1>
-          <span className="pill">{STATE_LABELS[problem.state]}</span>
+          <span className="pill">{copy.states[problem.state]}</span>
           <TimerBadge startedAt={problem.timer_started_at} elapsedMs={problem.elapsed_ms} />
         </div>
         <p className="muted small">
           {copy.problem.onIt(problem.assignee_name ?? copy.board.nobody)} ·{' '}
-          {copy.problem.created(new Date(problem.created_at).toLocaleString('en-GB'))}
+          {copy.problem.created(formatDateTime(problem.created_at, locale))}
         </p>
 
         <div className="grid-2">
           <div>
             <div className="panel">
               <h3>{copy.problem.notes}</h3>
-              <NoteForm problemId={problem.id} />
+              <NoteForm problemId={problem.id} locale={locale} />
               <div style={{ marginTop: 12 }}>
                 {notes.length === 0 ? <p className="muted small">{copy.problem.emptyNotes}</p> : null}
                 {notes.map((n) => (
                   <div className="note" key={n.id}>
                     <div className="meta">
-                      {n.author_name} · {new Date(n.created_at).toLocaleString('en-GB')}
+                      {n.author_name} · {formatDateTime(n.created_at, locale)}
                     </div>
                     <p>{n.body}</p>
                   </div>
@@ -96,7 +101,7 @@ export default async function ProblemPage({ params }: { params: Promise<{ proble
                   <span className="muted">{copy.problem.state}</span>
                   <select name="state" defaultValue={problem.state}>
                     {STATES.map((s) => (
-                      <option key={s} value={s}>{STATE_LABELS[s]}</option>
+                      <option key={s} value={s}>{copy.states[s]}</option>
                     ))}
                   </select>
                 </label>
@@ -124,9 +129,9 @@ export default async function ProblemPage({ params }: { params: Promise<{ proble
               {events.map((e) => (
                 <div className="note" key={e.id}>
                   <div className="meta">
-                    {new Date(e.created_at).toLocaleString('en-GB')} · {e.actor_name ?? copy.log.system}
+                    {formatDateTime(e.created_at, locale)} · {e.actor_name ?? copy.log.system}
                   </div>
-                  <p>{e.detail}</p>
+                  <p>{renderEventDetail(copy, e.action, e.detail)}</p>
                 </div>
               ))}
             </div>

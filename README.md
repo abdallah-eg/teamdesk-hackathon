@@ -43,7 +43,7 @@ Or step by step:
 npm install
 cp .env.example .env      # set SESSION_SECRET
 npm run seed              # demo team + a second team
-npm run build && npm start
+npm run build && npm start   # server.mjs: it fixes the client address for the rate limiter
 ```
 
 Open http://localhost:3000 and sign in with `abdallah` / `1234`.
@@ -58,6 +58,7 @@ Demo logins: `abdallah`/`1234` (leader), `eman`/`2345`, `adel`/`3456` — team *
 | `TEAMDESK_DB` | Path to the SQLite file (default `./data/teamdesk.db`) |
 | `SESSION_SECRET` | HMAC key for the session cookie. Required in production, 16+ characters. |
 | `TEAMDESK_SECURE_COOKIE` | `1` when served over HTTPS, so the cookie is marked `Secure`. |
+| `TRUST_PROXY` | `1` only when a reverse proxy sits in front and sets `X-Forwarded-For`; then its last hop is the client address the rate limiter counts. Leave unset when the app is reached directly. |
 
 ## Layout
 

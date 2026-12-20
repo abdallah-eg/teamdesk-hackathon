@@ -1,4 +1,5 @@
 import { db } from './db';
+import { encodeEventDetail } from './eventtext';
 import { newId } from './ids';
 
 /**
@@ -41,7 +42,7 @@ export function resetDemoBoard(teamId: string, actorId: string): void {
       ids.set(p.label, id);
       const member = p.member ? byHandle.get(p.member) : undefined;
       insertProblem.run(id, teamId, p.label, p.title, p.state, member?.id ?? null, p.minutes * 60 * 1000, now, now);
-      log.run(newId('ev'), teamId, actorId, id, 'problem.create', `Added problem ${p.label}`, now);
+      log.run(newId('ev'), teamId, actorId, id, 'problem.create', encodeEventDetail({ label: p.label }), now);
     }
 
     const noteB = ids.get('B');
@@ -57,6 +58,6 @@ export function resetDemoBoard(teamId: string, actorId: string): void {
         now - 12 * 60 * 1000,
       );
     }
-    log.run(newId('ev'), teamId, actorId, null, 'board.reset', 'Demo board reset', now);
+    log.run(newId('ev'), teamId, actorId, null, 'board.reset', encodeEventDetail({}), now);
   })();
 }

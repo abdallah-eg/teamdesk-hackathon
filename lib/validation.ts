@@ -1,10 +1,7 @@
 import { z } from 'zod';
-import { copy } from './copy';
 
 export const STATES = ['todo', 'working', 'stuck', 'review', 'solved'] as const;
 export type State = (typeof STATES)[number];
-
-export const STATE_LABELS: Record<State, string> = copy.states;
 
 const problemId = z.string().trim().min(3).max(64);
 

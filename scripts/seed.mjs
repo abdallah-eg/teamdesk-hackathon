@@ -105,10 +105,13 @@ insertNote.run(
 const insertEvent = db.prepare(
   'INSERT INTO events (id, team_id, actor_id, problem_id, action, detail, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
 );
-insertEvent.run(newId('ev'), teamA, users.abdallah.id, ids.A, 'problem.state', 'A: Working to Solved', now - 40 * 60 * 1000);
-insertEvent.run(newId('ev'), teamA, users.eman.id, ids.B, 'problem.assign', 'B assigned to Abdallah Mohamed', now - 30 * 60 * 1000);
-insertEvent.run(newId('ev'), teamA, users.abdallah.id, ids.B, 'timer.start', 'B timer started', now - 5 * 60 * 1000);
-insertEvent.run(newId('ev'), teamA, users.adel.id, ids.C, 'note.add', 'C: note added', now - 25 * 60 * 1000);
+// The detail column stores what happened (see lib/eventtext.ts), so the seeded
+// log reads in whichever language the board is showing.
+const detail = (params) => 'v1:' + JSON.stringify(params);
+insertEvent.run(newId('ev'), teamA, users.abdallah.id, ids.A, 'problem.state', detail({ label: 'A', from: 'working', to: 'solved' }), now - 40 * 60 * 1000);
+insertEvent.run(newId('ev'), teamA, users.eman.id, ids.B, 'problem.assign', detail({ label: 'B', name: 'Abdallah Mohamed' }), now - 30 * 60 * 1000);
+insertEvent.run(newId('ev'), teamA, users.abdallah.id, ids.B, 'timer.start', detail({ label: 'B' }), now - 5 * 60 * 1000);
+insertEvent.run(newId('ev'), teamA, users.adel.id, ids.C, 'note.add', detail({ label: 'C' }), now - 25 * 60 * 1000);
 
 console.log(`Seeded ${DB_PATH}`);
 console.log('Smart coders: abdallah/1234 (leader), eman/2345, adel/3456');

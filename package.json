@@ -5,9 +5,10 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start",
+    "start": "node server.mjs",
     "seed": "node scripts/seed.mjs",
-    "demo": "node scripts/demo.mjs"
+    "demo": "node scripts/demo.mjs",
+    "check:flood": "node scripts/security-flood-check.mjs"
   },
   "dependencies": {
     "better-sqlite3": "^11.7.0",

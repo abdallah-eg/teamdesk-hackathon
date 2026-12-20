@@ -2,9 +2,10 @@
 
 import { useActionState } from 'react';
 import { addNoteAction } from '@/app/actions/board';
-import { copy } from '@/lib/copy';
+import { copyFor, type Locale } from '@/lib/copy';
 
-export default function NoteForm({ problemId }: { problemId: string }) {
+export default function NoteForm({ problemId, locale }: { problemId: string; locale: Locale }) {
+  const copy = copyFor(locale);
   const [state, action, pending] = useActionState(addNoteAction, null);
   return (
     <form action={action} className="stack" style={{ marginTop: 10 }}>

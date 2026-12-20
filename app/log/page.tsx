@@ -1,12 +1,18 @@
 import { requireCtx } from '@/lib/auth';
 import { db, type EventRow } from '@/lib/db';
-import { copy } from '@/lib/copy';
+import { copyFor } from '@/lib/copy';
+import { renderEventDetail } from '@/lib/eventtext';
+import { formatDateTime } from '@/lib/format';
+import { readLocale } from '@/lib/locale';
 import TopBar from '@/components/TopBar';
 
 export const dynamic = 'force-dynamic';
 
 export default async function LogPage() {
   const ctx = await requireCtx();
+  const locale = await readLocale();
+  const copy = copyFor(locale);
+
   const events = db()
     .prepare(
       `SELECT e.*, u.name AS actor_name, p.label AS problem_label
@@ -21,7 +27,7 @@ export default async function LogPage() {
 
   return (
     <>
-      <TopBar ctx={ctx} />
+      <TopBar ctx={ctx} locale={locale} path="/log" />
       <div className="shell">
         <h1>{copy.log.title}</h1>
         <p className="muted small">{copy.log.subtitle}</p>
@@ -38,10 +44,10 @@ export default async function LogPage() {
             <tbody>
               {events.map((e) => (
                 <tr key={e.id}>
-                  <td className="muted small">{new Date(e.created_at).toLocaleString('en-GB')}</td>
+                  <td className="muted small">{formatDateTime(e.created_at, locale)}</td>
                   <td>{e.actor_name ?? copy.log.system}</td>
                   <td>{e.problem_label ?? '—'}</td>
-                  <td>{e.detail}</td>
+                  <td>{renderEventDetail(copy, e.action, e.detail)}</td>
                 </tr>
               ))}
               {events.length === 0 ? (

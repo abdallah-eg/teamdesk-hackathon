@@ -2,9 +2,10 @@
 
 import { useActionState } from 'react';
 import { importProblemsAction, type ImportState } from '@/app/actions/import';
-import { copy } from '@/lib/copy';
+import { copyFor, type Locale } from '@/lib/copy';
 
-export default function ImportForm() {
+export default function ImportForm({ locale }: { locale: Locale }) {
+  const copy = copyFor(locale);
   const [state, action, pending] = useActionState<ImportState | null, FormData>(importProblemsAction, null);
   return (
     <form action={action} className="stack">
