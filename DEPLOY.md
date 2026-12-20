@@ -10,7 +10,10 @@ The script installs Node 22, copies the checkout to `/opt/teamdesk`, installs an
 `.env` with a generated `SESSION_SECRET` (only the first time), seeds the demo data if there is no
 database yet, then installs and restarts `deploy/teamdesk.service`.
 
-The site answers on port 80, so the URL is `http://<server-ip>/`. Judging runs 21-22 December and the
+The site answers on port 80, so the URL is `http://<server-ip>/`. The service runs `node server.mjs`, which is
+the only place that knows the real client address: it drops whatever forwarding headers a caller sends, so the
+per-IP rate limits cannot be dodged with a header. If you ever put a proxy in front, set `TRUST_PROXY=1` in
+`.env` and have the proxy overwrite `X-Forwarded-For`. Judging runs 21-22 December and the
 server is deleted on 23 December, so nothing here is meant to outlive the hackathon.
 
 **Access.** The server accepts only the SSH public key the organisers were given at registration:
