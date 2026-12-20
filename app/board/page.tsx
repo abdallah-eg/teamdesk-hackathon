@@ -2,8 +2,9 @@ import Link from 'next/link';
 import { requireCtx } from '@/lib/auth';
 import { db, type ProblemRow } from '@/lib/db';
 import { assignAction, advanceStateAction, createProblemAction, setStateAction, startTimerAction, stopTimerAction } from '@/app/actions/board';
-import { STATES, STATE_LABELS } from '@/lib/validation';
-import { copy } from '@/lib/copy';
+import { STATES } from '@/lib/validation';
+import { copyFor } from '@/lib/copy';
+import { readLocale } from '@/lib/locale';
 import AutoRefresh from '@/components/AutoRefresh';
 import ImportForm from '@/components/ImportForm';
 import ResetForm from '@/components/ResetForm';
@@ -16,6 +17,8 @@ type Member = { id: string; name: string; role: string };
 
 export default async function BoardPage() {
   const ctx = await requireCtx();
+  const locale = await readLocale();
+  const copy = copyFor(locale);
   const d = db();
 
   const members = d
@@ -38,7 +41,7 @@ export default async function BoardPage() {
 
   return (
     <>
-      <TopBar ctx={ctx} />
+      <TopBar ctx={ctx} locale={locale} path="/board" />
       <div className="shell">
         <AutoRefresh seconds={5} />
         <div style={{ display: 'flex', gap: 16, alignItems: 'flex-end', flexWrap: 'wrap' }}>
@@ -48,7 +51,7 @@ export default async function BoardPage() {
           </div>
           <span style={{ flex: 1 }} />
           <form action={createProblemAction} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-            <input name="label" placeholder="F" maxLength={4} required style={{ width: 70 }} aria-label={copy.board.addLabel} />
+            <input name="label" placeholder="F" maxLength={4} required style={{ width: 70 }} aria-label={copy.board.addLabel} dir="ltr" />
             <input name="title" placeholder={copy.board.addTitle} maxLength={120} style={{ width: 230 }} aria-label={copy.board.addTitle} />
             <button className="btn" type="submit">{copy.board.add}</button>
           </form>
@@ -57,13 +60,13 @@ export default async function BoardPage() {
         <details className="panel" style={{ marginTop: 14 }}>
           <summary className="small" style={{ cursor: 'pointer' }}>{copy.board.importSummary}</summary>
           <p className="muted small" style={{ marginBottom: 8 }}>{copy.board.importHint}</p>
-          <ImportForm />
+          <ImportForm locale={locale} />
         </details>
 
         <details className="panel" style={{ marginTop: 10 }}>
           <summary className="small" style={{ cursor: 'pointer' }}>{copy.board.resetSummary}</summary>
           <p className="muted small" style={{ marginBottom: 8 }}>{copy.board.resetHint}</p>
-          <ResetForm />
+          <ResetForm locale={locale} />
         </details>
 
         <div className="board">
@@ -72,7 +75,7 @@ export default async function BoardPage() {
             return (
               <section className="column" key={state}>
                 <h2>
-                  <span>{STATE_LABELS[state]}</span>
+                  <span>{copy.states[state]}</span>
                   <span className="count">{items.length}</span>
                 </h2>
                 {items.length === 0 ? <p className="muted small">{copy.board.empty}</p> : null}
@@ -122,7 +125,7 @@ export default async function BoardPage() {
                       <input type="hidden" name="problemId" value={p.id} />
                       <select name="state" defaultValue={p.state} aria-label={`${copy.board.move} ${p.label}`}>
                         {STATES.map((s) => (
-                          <option key={s} value={s}>{STATE_LABELS[s]}</option>
+                          <option key={s} value={s}>{copy.states[s]}</option>
                         ))}
                       </select>
                       <button className="btn btn-small" type="submit">{copy.board.move}</button>
