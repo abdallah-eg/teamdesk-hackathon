@@ -4,6 +4,8 @@ import { redirect } from 'next/navigation';
 import { db, type UserRow } from '@/lib/db';
 import { hashPin, verifyPin } from '@/lib/pin';
 import { setSessionCookie, clearSessionCookie } from '@/lib/session';
+import { copyFor } from '@/lib/copy';
+import { readLocale } from '@/lib/locale';
 import { loginSchema } from '@/lib/validation';
 import { rateLimit, resetLimit, secondsUntil, windowMs } from '@/lib/ratelimit';
 
@@ -24,15 +26,16 @@ export async function loginAction(_prev: LoginState | null, formData: FormData):
     handle: formData.get('handle') ?? '',
     pin: formData.get('pin') ?? '',
   });
+  const copy = copyFor(await readLocale());
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? 'check the form' };
+    return { error: copy.errors.loginBadForm };
   }
 
   // Per-account budget: one handle cannot be guessed at from many IPs.
   const accountKey = `login:account:${parsed.data.handle.toLowerCase()}`;
   const account = rateLimit(accountKey, LOGIN_PER_ACCOUNT, windowMs());
   if (!account.allowed) {
-    return { error: `Too many attempts for this account. Try again in ${secondsUntil(account.retryAfterMs)}s.` };
+    return { error: copy.errors.loginTooMany(secondsUntil(account.retryAfterMs)) };
   }
 
   const user = db()
@@ -43,7 +46,7 @@ export async function loginAction(_prev: LoginState | null, formData: FormData):
   // the reply say which handles exist.
   const pinMatches = verifyPin(parsed.data.pin, user?.pin_hash ?? NO_SUCH_USER_HASH);
   if (!user || !pinMatches) {
-    return { error: 'That handle and PIN do not match.' };
+    return { error: copy.errors.loginMismatch };
   }
 
   resetLimit(accountKey);
