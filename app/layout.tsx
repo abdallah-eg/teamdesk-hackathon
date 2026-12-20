@@ -1,15 +1,17 @@
 import type { Metadata } from 'next';
-import { copy } from '@/lib/copy';
+import { copyFor, dirFor } from '@/lib/copy';
+import { readLocale } from '@/lib/locale';
 import './globals.css';
 
-export const metadata: Metadata = {
-  title: copy.app.title,
-  description: copy.app.description,
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const copy = copyFor(await readLocale());
+  return { title: copy.app.title, description: copy.app.description };
+}
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const locale = await readLocale();
   return (
-    <html lang="en">
+    <html lang={locale} dir={dirFor(locale)}>
       <body>{children}</body>
     </html>
   );
