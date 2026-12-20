@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { requireCtx } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { newId } from '@/lib/ids';
+import { guardMutation, secondsUntil } from '@/lib/ratelimit';
 import {
   NEXT_STATE,
   STATE_LABELS,
@@ -42,6 +43,7 @@ function refresh(problemId: string) {
 
 export async function createProblemAction(formData: FormData): Promise<void> {
   const ctx = await requireCtx();
+  if (!guardMutation(ctx.user.id).allowed) return;
   const parsed = createProblemSchema.safeParse({
     label: formData.get('label') ?? '',
     title: formData.get('title') ?? '',
@@ -66,6 +68,7 @@ export async function createProblemAction(formData: FormData): Promise<void> {
 
 export async function setStateAction(formData: FormData): Promise<void> {
   const ctx = await requireCtx();
+  if (!guardMutation(ctx.user.id).allowed) return;
   const parsed = setStateSchema.safeParse({
     problemId: formData.get('problemId'),
     state: formData.get('state'),
@@ -90,6 +93,7 @@ export async function setStateAction(formData: FormData): Promise<void> {
 
 export async function assignAction(formData: FormData): Promise<void> {
   const ctx = await requireCtx();
+  if (!guardMutation(ctx.user.id).allowed) return;
   const parsed = assignSchema.safeParse({
     problemId: formData.get('problemId'),
     assigneeId: formData.get('assigneeId') ?? '',
@@ -118,6 +122,7 @@ export async function assignAction(formData: FormData): Promise<void> {
 
 export async function advanceStateAction(formData: FormData): Promise<void> {
   const ctx = await requireCtx();
+  if (!guardMutation(ctx.user.id).allowed) return;
   const parsed = timerSchema.safeParse({ problemId: formData.get('problemId') });
   if (!parsed.success) return;
   const problem = ownProblem(ctx, parsed.data.problemId);
@@ -138,6 +143,7 @@ export async function advanceStateAction(formData: FormData): Promise<void> {
 
 export async function startTimerAction(formData: FormData): Promise<void> {
   const ctx = await requireCtx();
+  if (!guardMutation(ctx.user.id).allowed) return;
   const parsed = timerSchema.safeParse({ problemId: formData.get('problemId') });
   if (!parsed.success) return;
   const problem = ownProblem(ctx, parsed.data.problemId);
@@ -152,6 +158,7 @@ export async function startTimerAction(formData: FormData): Promise<void> {
 
 export async function stopTimerAction(formData: FormData): Promise<void> {
   const ctx = await requireCtx();
+  if (!guardMutation(ctx.user.id).allowed) return;
   const parsed = timerSchema.safeParse({ problemId: formData.get('problemId') });
   if (!parsed.success) return;
   const problem = ownProblem(ctx, parsed.data.problemId);
@@ -170,6 +177,10 @@ export async function addNoteAction(
   formData: FormData,
 ): Promise<{ error?: string }> {
   const ctx = await requireCtx();
+  const budget = guardMutation(ctx.user.id);
+  if (!budget.allowed) {
+    return { error: `Too many changes at once. Try again in ${secondsUntil(budget.retryAfterMs)}s.` };
+  }
   const parsed = noteSchema.safeParse({
     problemId: formData.get('problemId'),
     body: formData.get('body') ?? '',
