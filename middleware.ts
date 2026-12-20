@@ -17,10 +17,32 @@ const ALL_PER_IP = Number(process.env.RATE_LIMIT_REQUESTS_PER_IP ?? 300);
 const LOGIN_PER_IP = Number(process.env.RATE_LIMIT_LOGIN_PER_IP ?? 10);
 const WRITE_PER_IP = Number(process.env.RATE_LIMIT_WRITES_PER_IP ?? 60);
 
+/**
+ * The address a request is counted against.
+ *
+ * `x-teamdesk-client-ip` is written by server.mjs from the TCP peer, and that
+ * server deletes any copy the caller sent, so it cannot be forged. A caller
+ * that sets x-forwarded-for itself is ignored: believing it would let one
+ * attacker mint a fresh identity per request and walk through every budget.
+ *
+ * TRUST_PROXY=1 is for a deployment behind a reverse proxy, and then the last
+ * hop of x-forwarded-for is the address the proxy saw.
+ */
 function clientIp(req: NextRequest): string {
-  const forwarded = req.headers.get('x-forwarded-for');
-  if (forwarded) return forwarded.split(',')[0]!.trim();
-  return req.headers.get('x-real-ip')?.trim() || 'unknown';
+  const fromServer = req.headers.get('x-teamdesk-client-ip');
+  if (fromServer) return fromServer.trim();
+
+  if (process.env.TRUST_PROXY === '1') {
+    const chain = (req.headers.get('x-forwarded-for') ?? '')
+      .split(',')
+      .map((part) => part.trim())
+      .filter(Boolean);
+    if (chain.length) return chain[chain.length - 1]!;
+  }
+
+  // No trustworthy address (only possible when Next is started without
+  // server.mjs): share one bucket, so a flood still meets a ceiling.
+  return 'untrusted';
 }
 
 function tooMany(retryAfterMs: number): NextResponse {
@@ -52,6 +74,7 @@ export function middleware(req: NextRequest): NextResponse {
 }
 
 export const config = {
-  // Everything except Next's own static output.
-  matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'],
+  // Every request, static files included: a flood of cached assets still costs
+  // the one CPU this box has, so it counts against the same per-IP ceiling.
+  matcher: ['/((?!_next/image|favicon.ico).*)'],
 };
